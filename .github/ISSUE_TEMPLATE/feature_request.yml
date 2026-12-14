@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a new Sonos UPnP feature or macOS client improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature summary
+      description: Describe the feature and how you would use it
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Hardware / Setup context
+      description: Speaker model(s), S1/S2 firmware, or macOS workflow involved

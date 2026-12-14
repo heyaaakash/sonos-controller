@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a discovery, audio streaming, UPnP, or UI bug
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Redact real speaker IP addresses, UUIDs, and private filenames before submitting.
+  - type: input
+    id: versions
+    attributes:
+      label: App, macOS, and Speaker Details
+      description: App version, macOS version, Mac chip (Apple Silicon or Intel), and Sonos speaker model
+      placeholder: "SonosController 1.0.0, macOS 27.2.1 (arm64), Sonos Beam Gen 2"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Steps to reproduce and expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Device & Diagnostics log (optional)
+      description: Paste relevant [SOAP], [Discovery], [Stream], or [Metadata] lines with personal details removed
+      render: text

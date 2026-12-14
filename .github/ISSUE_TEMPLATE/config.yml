@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Reports
+    url: https://github.com/heyaaakash/sonos-controller/blob/main/SECURITY.md
+    about: Read SECURITY.md before sharing sensitive network or exploit details
