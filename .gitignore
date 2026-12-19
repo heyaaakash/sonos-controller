@@ -25,3 +25,15 @@ xcuserdata/
 *.p8
 *.key
 *.mobileprovision
+
+# Project-local Android toolchain
+android/.toolchain/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/**/build/
+android/captures/
+android/**/*.apk
+android/**/*.aab
+android/**/*.jks
+android/**/*.keystore
