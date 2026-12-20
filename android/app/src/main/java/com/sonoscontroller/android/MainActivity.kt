@@ -3,19 +3,16 @@ package com.sonoscontroller.android
 import android.Manifest
 import android.content.ComponentName
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadata
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -185,6 +183,15 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
     var mediaArtist by remember { mutableStateOf<String?>(null) }
     var mediaAppName by remember { mutableStateOf<String?>(null) }
     var mediaArtwork by remember { mutableStateOf<Bitmap?>(null) }
+    var mediaArtworkUri by remember { mutableStateOf<String?>(null) }
+    var loadedMediaArtwork by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(streaming, mediaArtworkUri) {
+        loadedMediaArtwork = null
+        val location = mediaArtworkUri
+        if (streaming && !location.isNullOrBlank()) {
+            loadedMediaArtwork = withContext(Dispatchers.IO) { loadArtwork(context, location, "") }
+        }
+    }
     var phonePlaybackState by remember { mutableIntStateOf(PlaybackState.STATE_NONE) }
     val speakerPlayback by SonosVolumeService.playback.collectAsState()
     var speakerArtwork by remember { mutableStateOf<Bitmap?>(null) }
@@ -193,22 +200,7 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
         val artworkPath = speakerPlayback.artwork
         val host = address.trim()
         if (artworkPath.isNotBlank() && host.isNotBlank()) {
-            speakerArtwork = withContext(Dispatchers.IO) {
-                runCatching {
-                    val base = URL("http://$host:1400/")
-                    val imageUrl = URL(base, artworkPath)
-                    require(imageUrl.protocol == "http" && imageUrl.host == host && imageUrl.port == 1400)
-                    val connection = imageUrl.openConnection() as HttpURLConnection
-                    try {
-                        connection.connectTimeout = 3000
-                        connection.readTimeout = 3000
-                        connection.instanceFollowRedirects = false
-                        connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                    } finally {
-                        connection.disconnect()
-                    }
-                }.getOrNull()
-            }
+            speakerArtwork = withContext(Dispatchers.IO) { loadArtwork(context, artworkPath, host) }
         }
     }
     var showConnectionOptions by remember { mutableStateOf(false) }
@@ -245,6 +237,9 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
             mediaArtist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
             mediaArtwork = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            mediaArtworkUri = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
             phonePlaybackState = mediaController?.playbackState?.state ?: PlaybackState.STATE_NONE
             mediaAppName = mediaController?.packageName?.let { packageName ->
                 runCatching {
@@ -258,6 +253,8 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
         mediaTitle = null
         mediaArtist = null
         mediaArtwork = null
+        mediaArtworkUri = null
+        loadedMediaArtwork = null
         phonePlaybackState = PlaybackState.STATE_NONE
         mediaAppName = null
     }
@@ -271,8 +268,14 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
         } else {
             try {
                 when (action) {
-                    "Play" -> controller.transportControls.play()
-                    "Pause" -> controller.transportControls.pause()
+                    "Play" -> {
+                        controller.transportControls.play()
+                        phonePlaybackState = PlaybackState.STATE_PLAYING
+                    }
+                    "Pause" -> {
+                        controller.transportControls.pause()
+                        phonePlaybackState = PlaybackState.STATE_PAUSED
+                    }
                     "Previous" -> controller.transportControls.skipToPrevious()
                     "Next" -> controller.transportControls.skipToNext()
                 }
@@ -410,79 +413,104 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
     }
     val speakerName = speakers.firstOrNull { it.address == address.trim() }?.name ?: selectedRoomName ?: "Sonos speaker"
     val isPlaying = if (streaming) phonePlaybackState == PlaybackState.STATE_PLAYING else speakerPlayback.state == "PLAYING"
-    val title = if (streaming) mediaTitle else speakerPlayback.title.ifBlank { null }
+    val title = if (streaming) mediaTitle?.takeIf { it.isNotBlank() } else speakerPlayback.title.ifBlank { null }
     val artist = if (streaming) mediaArtist else speakerPlayback.artist.ifBlank { null }
 
-    Scaffold { padding ->
+    val volumeSliderState = rememberSliderState(trackRange = 0f..100f)
+    LaunchedEffect(volume, adjustingVolume) {
+        if (!adjustingVolume) volumeSliderState.value = volume ?: 0f
+    }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.surface) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Sonos", style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { showConnectionOptions = true }) {
-                    Text(if (connected) speakerName else "Find speaker")
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compactHeader = maxWidth < 300.dp && LocalDensity.current.fontScale > 1.1f
+                val roomChip: @Composable () -> Unit = {
+                    AssistChip(
+                        modifier = Modifier.widthIn(max = if (compactHeader) maxWidth else 160.dp),
+                        onClick = { showConnectionOptions = true },
+                        label = { Text(if (connected) speakerName else "Find speaker", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(Icons.Rounded.Speaker, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        trailingIcon = { Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
+                }
+                if (compactHeader) {
+                    Column {
+                        Text("Now playing", style = MaterialTheme.typography.titleLarge)
+                        roomChip()
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Now playing", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (connected) "Connected" else "Not connected", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        roomChip()
+                    }
                 }
             }
 
-            if (status.isNotBlank() && !status.startsWith("Connected")) {
+            AnimatedVisibility(visible = status.isNotBlank() && !status.startsWith("Connected")) {
                 Text(status.replace('_', ' '), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Now playing", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val artwork = if (streaming) mediaArtwork else speakerArtwork
-                        if (artwork != null && !artwork.isRecycled) {
-                            Image(bitmap = artwork.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.fillMaxHeight().aspectRatio(1f))
-                        } else {
-                            Icon(Icons.Default.MusicNote, contentDescription = null,
-                                modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
+
+            NowPlayingHero(
+                title = title ?: if (streaming) "Phone audio" else if (connected) "Nothing playing" else "Connect a speaker",
+                artist = artist,
+                source = if (streaming) mediaAppName ?: "Phone audio" else if (connected) {
+                    when (speakerPlayback.state) {
+                        "PLAYING" -> "Playing"
+                        "PAUSED_PLAYBACK" -> "Paused"
+                        "STOPPED" -> "Stopped"
+                        "TRANSITIONING" -> "Connecting…"
+                        else -> "Speaker playback"
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(title ?: if (connected) "Nothing playing" else "Connect a speaker", style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (streaming) mediaAppName ?: "Phone audio" else if (connected) speakerName else "Choose a speaker to get started", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (streaming) controlPhone("Previous") else send("Previous") }, enabled = connected && !busy) {
-                            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous")
-                        }
-                        FilledIconButton(onClick = {
-                            val action = if (isPlaying) "Pause" else "Play"
-                            if (streaming) controlPhone(action) else send(action)
-                        }, enabled = connected && !busy, modifier = Modifier.size(56.dp)) {
-                            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play")
-                        }
-                        IconButton(onClick = { if (streaming) controlPhone("Next") else send("Next") }, enabled = connected && !busy) {
-                            Icon(Icons.Default.SkipNext, contentDescription = "Next")
-                        }
-                    }
-                    if (streaming && !mediaAccess) {
-                        TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) { Text("Enable phone playback controls") }
-                    }
-                    if (streaming && mediaError != null) Text(mediaError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { loadLibrary("Favorites") }, enabled = connected, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("Favorites", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        OutlinedButton(onClick = { loadLibrary("Queue") }, enabled = connected, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("Queue", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    HorizontalDivider()
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Speaker volume", style = MaterialTheme.typography.titleSmall)
-                        Text(volume?.let { "${it.toInt()}%" } ?: "—", style = MaterialTheme.typography.titleSmall)
+                } else "Choose a speaker to get started",
+                artwork = if (streaming) mediaArtwork ?: loadedMediaArtwork else speakerArtwork,
+                isPlaying = isPlaying,
+                controlsEnabled = connected && !busy,
+                onPrevious = { if (streaming) controlPhone("Previous") else send("Previous") },
+                onTogglePlayback = {
+                    val action = if (isPlaying) "Pause" else "Play"
+                    if (streaming) controlPhone(action) else send(action)
+                },
+                onNext = { if (streaming) controlPhone("Next") else send("Next") },
+            )
+
+            AnimatedVisibility(visible = streaming && !mediaAccess) {
+                TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                    Text("Enable phone playback controls")
+                }
+            }
+            AnimatedVisibility(visible = streaming && mediaError != null) {
+                Text(mediaError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Speaker volume", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text(volume?.let { "${it.toInt()}%" } ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Slider(
-                        value = volume ?: 0f,
-                        onValueChange = { value -> adjustingVolume = true; volume = value },
+                        state = volumeSliderState,
+                        onValueChange = { value ->
+                            adjustingVolume = true
+                            volumeSliderState.value = value
+                            volume = value
+                        },
                         onValueChangeFinished = {
                             val selectedAddress = address.trim()
                             val target = volume?.toInt() ?: 0
@@ -500,15 +528,33 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
                                 }
                             }
                         },
-                        valueRange = 0f..100f,
                         modifier = Modifier.semantics { contentDescription = "Speaker volume" },
-                        enabled = connected && volume != null
+                        enabled = connected && volume != null,
                     )
                 }
             }
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Phone audio", style = MaterialTheme.typography.titleMedium)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = { loadLibrary("Favorites") }, enabled = connected,
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    Icon(Icons.Rounded.FavoriteBorder, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Favorites", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                FilledTonalButton(onClick = { loadLibrary("Queue") }, enabled = connected,
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Queue", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
+                Column(Modifier.fillMaxWidth().animateContentSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("Phone audio", style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(streamStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (streaming) {
                         OutlinedButton(onClick = { context.stopService(Intent(context, PhoneAudioService::class.java)) }, modifier = Modifier.fillMaxWidth()) { Text("Stop phone audio") }
@@ -523,6 +569,7 @@ private fun ControllerScreen(setVolumeHandler: (((Int) -> Unit)?) -> Unit) {
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
     }
 
