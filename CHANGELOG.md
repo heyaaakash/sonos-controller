@@ -4,7 +4,8 @@ Version numbers come from `VERSION` and `BUILD_NUMBER`. Release tags use `vMAJOR
 
 ## Unreleased
 
-- (none)
+- Added an experimental Android app with speaker discovery, Now Playing, playback and volume controls, room grouping, Favorites, queue playback, and phone-audio streaming.
+- Prepare signed Android release APK and App Bundle artifacts alongside the macOS archives.
 
 ## 1.0.0 — 2026-12-14, build 1
 

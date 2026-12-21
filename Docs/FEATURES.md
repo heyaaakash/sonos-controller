@@ -1,5 +1,16 @@
 # Features
 
+The macOS and Android apps are separate native clients; the features below are not interchangeable. See the [capability matrix](CAPABILITY_MATRIX.md) for testing scope.
+
+## Android preview
+
+- Discover speakers on local Wi-Fi or connect by IP; view Now Playing, artwork and transport controls, and adjust group volume.
+- Group rooms and browse playable Sonos Favorites and the queue; availability depends on speaker and music service.
+- With Android audio and screen-sharing consent, capture permitted phone playback and stream it over local HTTP. The phone remains the source; some apps prohibit capture. Phone media volume is lowered while streaming and the app attempts to restore it afterward.
+- Optional notification access enables controls for a phone media session. Android chooses which media session receives background media and volume-key events.
+
+## macOS
+
 ## Mac audio streaming
 
 - Captures global Mac system audio or selected running apps using macOS Core Audio Process Taps (`CATapDescription`). No BlackHole or third-party kernel/HAL audio driver is required.

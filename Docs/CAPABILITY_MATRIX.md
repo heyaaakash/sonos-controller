@@ -1,6 +1,18 @@
 # Capability Matrix
 
-This matrix distinguishes what is verified in unit tests or live runs from behaviors that depend on specific Sonos hardware or untested macOS/Intel setups.
+This matrix distinguishes tested behavior from hardware-dependent or unverified behavior. Results for one app or device do not establish support for every phone or speaker.
+
+## Android preview
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Discovery, connect, playback and phone-audio streaming | Earlier build exercised with a phone and one speaker | Broader phone, Android version, firmware and speaker coverage remains needed; the optimized release build needs live testing. |
+| Now Playing, grouping, Favorites and queue | Emulator and simulated-speaker checks; hardware-dependent | Real households and music services may behave differently. |
+| Phone audio capture | Source-dependent | Requires user consent, keeps the phone as the source, and some apps block capture. Lock-screen and long-session reliability need more testing. |
+| Background controls and volume keys | Android media-session dependent | Android and other active apps determine which session receives events. |
+| Android 16 target and optimized signed build | Build, lint, unit tests and signature verified | Real-device testing of the signed build and Play review remain outstanding. |
+
+## macOS
 
 | Area | Status | Notes and validation scope |
 | --- | --- | --- |

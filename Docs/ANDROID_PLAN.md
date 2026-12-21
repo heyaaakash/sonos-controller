@@ -1,10 +1,12 @@
-# SonosController for Android
+# Android development plan (historical)
+
+This is the original planning document, not a current feature list or release claim. Some milestones have since been implemented and others remain unverified or unbuilt. See the [Android guide](../android/README.md), [feature guide](FEATURES.md), and [capability matrix](CAPABILITY_MATRIX.md) for current status.
 
 ## Goal
 
 Build a native Android controller for an existing Sonos household on Wi-Fi. The first release candidate should discover rooms, show what is playing, control playback and volume, and group rooms without requiring a Sonos login in our app. Use the [macOS feature inventory](FEATURES.md) for parity decisions and the [capability matrix](CAPABILITY_MATRIX.md) for evidence about what has been tested on speakers.
 
-**The Android SDK, JDK and Gradle are installed locally in `android/.toolchain/`.** Development happens in Codex. Android Studio and the emulator remain optional. Project dependencies are still needed to build the APK. GitHub Actions will not be used. Building an APK requires access to an Android build environment, such as a personal computer or a separately hosted machine. GitHub Actions will not be used. The test APK must be installed on the Android phone for live testing.
+**The Android SDK, JDK and Gradle are installed locally in `android/.toolchain/`.** Development happens in Codex. Android Studio and the emulator remain optional. Project dependencies are still needed to build the APK. GitHub Actions will not be used. Building an APK requires access to an Android build environment, such as a personal computer or a separately hosted machine. The test APK must be installed on the Android phone for live testing.
 
 ## Build sequence
 

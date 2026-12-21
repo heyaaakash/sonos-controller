@@ -30,6 +30,7 @@ xcuserdata/
 android/.toolchain/
 android/.gradle/
 android/.kotlin/
+android/.signing/
 android/local.properties
 android/**/build/
 android/captures/

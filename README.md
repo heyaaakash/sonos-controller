@@ -1,119 +1,88 @@
-<p align="center">
-  <img src="Resources/AppIcon.png" alt="SonosController app icon" width="104">
-</p>
+<p align="center"><img src="Resources/AppIcon.png" alt="SonosController icon" width="104"></p>
+<h1 align="center">SonosController</h1>
+<p align="center">Unofficial Sonos controls and local audio streaming for macOS and Android.</p>
+<p align="center"><a href="#downloads"><strong>Download</strong></a> · <a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#build-from-source">Build from source</a> · <a href="Docs/PRIVACY.md">Privacy</a></p>
 
-<h1 align="center">SonosController for macOS</h1>
+SonosController provides two native apps for compatible Sonos speakers on your local network: a SwiftUI macOS menu bar and desktop controller, and a Kotlin/Jetpack Compose Android controller. Their capabilities differ; the Android app is an **early preview** and needs broader device testing. Neither app is affiliated with or endorsed by Sonos.
 
-<p align="center">Control local Sonos speakers and stream Mac audio over Wi-Fi from your menu bar.</p>
+## Downloads
 
-<p align="center">
-  <a href="#get-sonoscontroller"><strong>Get SonosController</strong></a>
-  · <a href="Docs/SETUP.md">Connect Sonos</a>
-  · <a href="Docs/CAPABILITY_MATRIX.md">Compatibility</a>
-  · <a href="#build-from-source">Build from source</a>
-</p>
-
-<p align="center">
-  <a href="screenshots/menubar-dark.png"><img src="screenshots/menubar-dark.png" alt="SonosController menu bar panel in dark appearance with live Mac audio streaming, track metadata, and volume slider" width="320"></a>
-  &nbsp;
-  <a href="screenshots/menubar-light.png"><img src="screenshots/menubar-light.png" alt="SonosController menu bar panel in light appearance" width="320"></a>
-</p>
-
-<p align="center"><sub>Native SwiftUI views rendered from app source with fictional rooms, album art, and stream metadata. These images do not depict a live household network.</sub></p>
-
-An unofficial native Swift app for macOS. SonosController talks directly to Sonos speakers over your local Wi-Fi using UPnP, SOAP, SSDP, Bonjour, and GENA events on port 1400, with no cloud account or third-party virtual audio driver.
-
-## What it does
-
-| Stream Mac audio | Control playback and rooms | Tune sound and schedules |
+| Platform | Download | Requirements and status |
 | --- | --- | --- |
-| Capture all Mac audio or selected apps with Core Audio Process Taps (`CATapDescription`) and stream 16-bit or 24-bit 48 kHz WAV over local HTTP. | Play, pause, skip, seek, shuffle, repeat, crossfade, group or split rooms, switch Line-In and TV inputs, and save 1-click room presets. | Adjust Bass, Treble, L/R Balance, Loudness, Trueplay, Night Sound, Speech Enhancement, Sub and Surround gains, sleep timers, and alarms. |
+| **Android** | **[Download Android APK (v0.1.0 preview)](https://github.com/heyaaakash/sonos-controller/releases/download/android-v0.1.0/SonosController-android-0.1.0.apk)** · [Release notes and checksum](https://github.com/heyaaakash/sonos-controller/releases/tag/android-v0.1.0) | Android 10 or newer; signed APK for direct installation. Experimental, not published on Google Play. |
+| **macOS — Apple Silicon** | [Download arm64 ZIP (v1.0.0)](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SonosController-1.0.0-macos-arm64.zip) | macOS 14.4 or newer; the minimum OS version needs separate testing. |
+| **macOS — Intel** | [Download x86_64 ZIP (v1.0.0)](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SonosController-1.0.0-macos-x86_64.zip) | Cross-compiled; not tested on physical Intel hardware. |
 
-When Mac audio streaming starts, SonosController optionally mutes your Mac built-in speakers via `.mutedWhenTapped` and restores them automatically when streaming stops or the app quits. It reads active track titles and artwork from Music, Spotify, VLC, Safari, Chrome, Brave, Arc, and Edge, including YouTube and YouTube Music browser tabs and PWAs.
+[All releases](https://github.com/heyaaakash/sonos-controller/releases) · [macOS checksums](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SHA256SUMS.txt)
 
-You can also browse Sonos Favorites, Playlists, Radio, and local Music Libraries, add custom internet radio stream URLs, or drag MP3, FLAC, WAV, M4A, and AAC files onto the window to play over HTTP `Range` streaming. See the [feature guide](Docs/FEATURES.md) and [capability matrix](Docs/CAPABILITY_MATRIX.md) for verified coverage and limits.
+The Mac builds are ad-hoc signed and **not notarized**; macOS may block first launch. See [Apple's instructions for opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). The Android APK is signed with this project's release key. A previous debug build uses a different key and may need to be uninstalled before installing it, which can delete app data. Android may ask you to allow installation from the source used to open the APK.
 
-<p align="center">
-  <a href="screenshots/full-nowplaying-dark.png"><img src="screenshots/full-nowplaying-dark.png" alt="SonosController desktop window showing Now Playing artwork, live Mac audio meter, and transport bar" width="760"></a>
-</p>
+## Screenshots
 
-<p align="center"><sub>Desktop controller window in dark appearance with Now Playing, queue count, and room selector. Fictional sample data.</sub></p>
-
-<details>
-<summary>More screenshots: Light mode, Rooms & Scenes, Mac Audio, Sound & EQ, and Browse</summary>
-
-| Now Playing (Light) | Rooms, Grouping & Scenes |
+| macOS | Android |
 | --- | --- |
-| <img src="screenshots/full-nowplaying-light.png" alt="Desktop Now Playing view in light appearance" width="420"> | <img src="screenshots/full-rooms-dark.png" alt="Rooms, speaker grouping, and saved scenes" width="420"> |
+| <img src="screenshots/menubar-dark.png" alt="macOS menu bar controller with playback and volume controls" width="360"> | <img src="screenshots/android-now-playing.png" alt="Android Now Playing screen with sample track and speaker controls" width="220"> |
 
-| Mac Audio Capture | Sound, EQ & Home Theater |
+<p><sub>macOS preview rendered from app views; Android preview captured in an emulator with a simulated speaker. Both use fictional sample data.</sub></p>
+
+<details><summary>More macOS screenshots</summary>
+
+| Now Playing | Rooms and scenes |
 | --- | --- |
-| <img src="screenshots/full-macaudio-dark.png" alt="Mac Audio capture scope and stream options" width="420"> | <img src="screenshots/full-eq-dark.png" alt="Bass, treble, balance, and home theater controls" width="420"> |
+| <img src="screenshots/full-nowplaying-dark.png" alt="macOS Now Playing view" width="420"> | <img src="screenshots/full-rooms-dark.png" alt="macOS rooms and grouping view" width="420"> |
 
-| Browse, Local Files & Custom Radio |
-| --- |
-| <img src="screenshots/full-browse-dark.png" alt="Favorites, custom radio stations, and local file playback" width="520"> |
-
-All previews use fictional sample data. See [screenshots/README.md](screenshots/README.md) to regenerate them.
-
+See [all documentation screenshots](screenshots/README.md).
 </details>
 
-## Get SonosController
+## Features
 
-Download **[SonosController v1.0.0](https://github.com/heyaaakash/sonos-controller/releases/tag/v1.0.0)**:
-
-| Apple Silicon | Intel | Verification |
+| Feature | macOS | Android preview |
 | --- | --- | --- |
-| [arm64 ZIP](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SonosController-1.0.0-macos-arm64.zip) | [x86_64 ZIP](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SonosController-1.0.0-macos-x86_64.zip) | [SHA-256 checksums](https://github.com/heyaaakash/sonos-controller/releases/download/v1.0.0/SHA256SUMS.txt) |
+| Find and control speakers | Discovery, manual IP, playback and volume | Discovery, manual IP, playback and group volume |
+| Now Playing | Track information and artwork, progress and transport | Track information and artwork, transport controls |
+| Rooms | Grouping, saved scenes and inputs | Grouping and room selection |
+| Browse | Favorites, playlists, radio, libraries and local files | Available Favorites and queue playback |
+| Stream device audio | System or selected-app audio over local Wi-Fi | Capturable phone audio over local Wi-Fi |
+| Additional controls | EQ, home theater, alarms, sleep timer and diagnostics; varies by hardware | On-screen volume and Android media-session controls; behavior varies by device |
 
-Unzip the archive and move `SonosController.app` to Applications. The Intel binary is cross-compiled; runtime on physical Intel Macs is unverified.
+Phone audio capture requires Android's screen-sharing and audio permissions. Some apps block capture, and the phone remains the audio source while streaming; this is **not independent, direct casting**. The app lowers phone media volume when the stream starts and attempts to restore it when the stream ends. Android decides which media session receives background media and volume-key events. See the [feature guide](Docs/FEATURES.md) and [capability matrix](Docs/CAPABILITY_MATRIX.md) for platform differences and testing limits.
 
-These builds are **ad-hoc signed and not notarized**. Gatekeeper may block first launch from Downloads; [Apple explains how to allow an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). Only run builds you compiled or trust.
+## Getting started
 
-## Requirements and compatibility
+### Android
 
-| Requirement | Current status |
-| --- | --- |
-| macOS | Deployment target is macOS 14.4+. Built and tested locally on macOS 27.2.1; minimum-version installation on macOS 14.4 needs separate testing. |
-| Mac architecture | Apple Silicon checked locally; arm64 and x86_64 packages built locally. Intel binary is cross-compiled and untested on Intel hardware. |
-| Sonos hardware | Works over local Wi-Fi with Sonos S1 and S2 players exposing UPnP on TCP port 1400. Multi-room, soundbar, Sub, Surround, and Line-In controls vary by hardware model. |
-| Permissions | Requires Local Network access for speaker discovery and SOAP control, System Audio Recording for Mac audio streaming, and optional Automation access to read track metadata from players or browsers. |
-| Source builds | Swift 6 or later with Xcode or Apple Command Line Tools (`MacOSX26.5.sdk` or Xcode toolchain). |
+1. Download and install the [signed APK](https://github.com/heyaaakash/sonos-controller/releases/download/android-v0.1.0/SonosController-android-0.1.0.apk). Connect your phone and Sonos speaker to the same Wi-Fi network.
+2. Open the app and select a discovered speaker. If discovery fails, enter the speaker's IP address.
+3. Use the playback and volume controls. To stream phone audio, start **Phone audio** and approve the Android capture prompts. Allow notification access if you want to control another phone media app from the controller.
+4. Stop phone audio when finished. Some apps or devices may restrict capture, background controls or playback.
 
-## Setup and shortcuts
+### macOS
 
-1. Launch `SonosController.app` and click the speaker icon in your menu bar.
-2. Allow **Local Network** access when macOS prompts. If multicast discovery is blocked by your router, open **Rooms & Scenes** (or click **Scan Local Wi-Fi Subnet** in the menu bar) to scan or enter a speaker IP directly.
-3. Click **Stream** to route Mac audio to the selected room and grant **System Audio Recording** permission when prompted.
+1. Download the ZIP for your Mac, extract it and move `SonosController.app` to Applications.
+2. Open the app and allow Local Network access. Choose your speaker from the menu bar; use manual IP entry or subnet scanning if discovery fails.
+3. Select **Stream** and grant System Audio Recording permission to send Mac audio. Optional Automation permissions provide track metadata from supported players and browsers.
 
-Follow the [setup and troubleshooting guide](Docs/SETUP.md) for router multicast settings, Automation prompts, and Space behavior.
+See [setup and troubleshooting](Docs/SETUP.md) for both platforms. Speakers must be reachable on the local network and expose the services used by the controller; support varies by Sonos model and configuration.
 
-| Shortcut (in Full Controller) | Action |
-| --- | --- |
-| Space | Play or pause when not typing |
-| ⌘← / ⌘→ | Previous or next track |
-| ⌘↑ / ⌘↓ | Adjust active group volume by 4% |
-| ⌘1 to ⌘8 | Switch sidebar sections |
-| Escape | Close the menu bar panel |
+## Privacy and security
+
+Both apps communicate with speakers on the local network and can retrieve artwork from external providers. Device-audio streaming uses **unencrypted local HTTP**, and the Android stream is not authenticated: other devices on the same network may be able to access it. Use a trusted network. Android notification access is optional but gives the app broad access to notifications for phone media controls. Read [privacy](Docs/PRIVACY.md) and [security](SECURITY.md) before use.
 
 ## Build from source
 
 ```sh
 git clone https://github.com/heyaaakash/sonos-controller.git
 cd sonos-controller
-./scripts/test.sh
-./scripts/build-app.sh
-open "PrivateAssets/$(cat VERSION)/apps/$(uname -m)/SonosController.app"
 ```
 
-Quit any running copy before launching a rebuilt app. `./scripts/package.sh` produces an architecture ZIP and SHA-256 checksum in `PrivateAssets/<version>/packages/`. `./scripts/prepare-release.sh` runs unit tests, regenerates screenshots, packages both architectures, and writes checksums in `PrivateAssets/<version>/release/`. See [development](Docs/DEVELOPMENT.md) and [releasing](Docs/RELEASING.md).
+**macOS:** Install a Swift 6 toolchain and Xcode or Apple Command Line Tools, then run `./scripts/test.sh` and `./scripts/build-app.sh`. Open the resulting app under `PrivateAssets/<version>/apps/<architecture>/`. See [development](Docs/DEVELOPMENT.md).
 
-## Privacy, support, and license
+**Android:** Install a JDK and Android SDK, configure `JAVA_HOME` and `ANDROID_HOME`, then run `cd android && ./gradlew assembleDebug lintDebug testDebugUnitTest`. See the [Android build guide](android/README.md) for the project-local toolchain, release signing and tests. Android Studio is optional. No GitHub Actions are used.
 
-SonosController communicates strictly on your local Wi-Fi network with your Sonos speakers (plus optional YouTube oEmbed thumbnail lookups when streaming YouTube browser tabs). It stores saved speaker IPs, saved room scenes, and custom radio URLs in `UserDefaults`, and collects zero analytics or telemetry. See [privacy](Docs/PRIVACY.md).
+The local [release procedure](Docs/RELEASING.md) describes packaging and signing. Release artifacts and private signing keys are excluded from Git; downloadable binaries are attached to GitHub Releases.
 
-Report bugs through [Issues](https://github.com/heyaaakash/sonos-controller/issues/new/choose) with your app version, macOS version, speaker model, and redacted diagnostics from **Device & Diagnostics**. Check [SECURITY.md](SECURITY.md) before reporting a security issue. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md).
+## Support and license
 
-Source code is [MIT licensed](LICENSE). See [attributions](Docs/ATTRIBUTIONS.md). Sonos and product names belong to their respective owners.
+[Report a bug](https://github.com/heyaaakash/sonos-controller/issues/new/choose) with the app and OS versions, device and speaker models, steps to reproduce, and redacted diagnostics. Remove private IPs, URLs, speaker identifiers and filenames. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [attributions](Docs/ATTRIBUTIONS.md).
 
-Copyright © 2026 Aakash Rohilla.
+MIT licensed — see [LICENSE](LICENSE). Sonos and product names belong to their respective owners. Copyright © 2026 Aakash Rohilla.
